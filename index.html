@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Löydä sopiva palvelu — Miller Growth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --or:  #E8530A;
+  --orh: #FF6B1A;
+  --bg:  #0B0B0B;
+  --s1:  #111111;
+  --s2:  #181818;
+  --s3:  #202020;
+  --bd:  rgba(255,255,255,.07);
+  --bd2: rgba(255,255,255,.13);
+  --t:   #fff;
+  --dim: rgba(255,255,255,.58);
+  --mu:  rgba(255,255,255,.32);
+}
+
+body {
+  background: var(--bg); color: var(--t);
+  font-family: 'Hanken Grotesk', -apple-system, sans-serif;
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 2.25rem 1.25rem 4rem;
+  overflow-x: hidden; position: relative;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 95% 100%, rgba(232,83,10,.10) 0%, transparent 55%),
+    radial-gradient(ellipse 45% 40% at 0% 0%,  rgba(232,83,10,.04) 0%, transparent 55%);
+  pointer-events: none;
+}
+
+/* ─── WRAP ─── */
+.wrap { width: 100%; max-width: 620px; position: relative; z-index: 1; }
+
+/* ─── TOP BAR ─── */
+.topbar {
+  display: flex; align-items: center; justify-content: flex-end;
+  margin-bottom: 2rem; min-height: 32px;
+}
+.back-btn {
+  background: none; border: 1px solid var(--bd2); border-radius: 20px;
+  color: var(--mu); padding: .32rem .85rem;
+  font-family: 'Hanken Grotesk', sans-serif;
+  font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  cursor: pointer; display: none; transition: all .2s;
+}
+.back-btn:hover { color: var(--dim); border-color: rgba(255,255,255,.22); }
+.back-btn.show { display: block; }
+
+/* ─── CARD ─── */
+.card {
+  background: var(--s1); border: 1px solid var(--bd);
+  border-radius: 14px; padding: 2.4rem 2.2rem;
+  transition: opacity .2s;
+}
+.card.fade { opacity: 0; pointer-events: none; }
+
+/* ─── PROGRESS ─── */
+.prog-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.9rem; }
+.prog-steps { display: flex; gap: .35rem; flex: 1; }
+.prog-step { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.09); transition: background .4s; }
+.prog-step.done   { background: var(--or); }
+.prog-step.active { background: rgba(232,83,10,.45); }
+.prog-lbl {
+  font-size: .68rem; font-weight: 800; color: var(--mu);
+  letter-spacing: .08em; text-transform: uppercase;
+  min-width: 3.2rem; text-align: right; white-space: nowrap;
+}
+
+/* ─── BADGES ─── */
+.eye {
+  font-size: .6rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--or); margin-bottom: 1.1rem; display: block;
+}
+.path-badge {
+  display: inline-block; font-size: .6rem; font-weight: 800;
+  letter-spacing: .15em; text-transform: uppercase;
+  color: var(--or); border: 1px solid rgba(232,83,10,.28);
+  background: rgba(232,83,10,.07); border-radius: 4px;
+  padding: .2rem .65rem; margin-bottom: 1.1rem;
+}
+
+/* ─── QUESTION ─── */
+.q-title {
+  font-weight: 800; font-size: clamp(1.3rem, 4vw, 1.72rem);
+  line-height: 1.2; letter-spacing: -.02em; margin-bottom: .4rem;
+}
+.q-sub { font-size: .82rem; font-weight: 500; color: var(--mu); margin-bottom: 1.5rem; line-height: 1.5; }
+
+/* ─── OPTIONS ─── */
+.opts { display: flex; flex-direction: column; gap: .45rem; }
+.opt {
+  background: var(--s2); border: 1.5px solid var(--bd);
+  border-radius: 9px; padding: .88rem 1rem;
+  cursor: pointer; display: flex; align-items: flex-start; gap: .85rem;
+  transition: border-color .15s, background .15s; text-align: left;
+  outline: none; -webkit-tap-highlight-color: transparent;
+}
+.opt:hover  { border-color: rgba(232,83,10,.38); background: rgba(232,83,10,.05); }
+.opt.sel    { border-color: var(--or); background: rgba(232,83,10,.10); }
+.opt.flash  { border-color: var(--or); background: rgba(232,83,10,.18); }
+.opt-radio {
+  width: 17px; height: 17px; flex-shrink: 0; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.2); margin-top: .1rem;
+  transition: all .15s; position: relative;
+}
+.opt.sel .opt-radio, .opt.flash .opt-radio { border-color: var(--or); background: var(--or); }
+.opt.sel .opt-radio::after, .opt.flash .opt-radio::after {
+  content: ''; position: absolute; inset: 3px; background: #fff; border-radius: 50%;
+}
+.opt-body { flex: 1; }
+.opt-lbl  { display: block; font-weight: 700; font-size: .88rem; color: var(--dim); transition: color .15s; }
+.opt.sel .opt-lbl, .opt.flash .opt-lbl { color: #fff; }
+.opt-desc { display: block; font-size: .75rem; font-weight: 500; color: var(--mu); line-height: 1.4; margin-top: .13rem; }
+.opt.sel .opt-desc { color: rgba(255,255,255,.38); }
+
+/* ─── INTRO ─── */
+.hero-title {
+  font-weight: 900; font-size: clamp(2rem, 6.5vw, 2.85rem);
+  line-height: 1.05; letter-spacing: -.03em; margin-bottom: 1rem;
+}
+.hero-title em { font-style: italic; color: var(--or); }
+.hero-body { font-size: .95rem; font-weight: 500; line-height: 1.65; color: var(--dim); margin-bottom: 1.75rem; }
+.pills { display: flex; flex-wrap: wrap; gap: .85rem; margin-bottom: 2rem; }
+.pill { font-size: .73rem; font-weight: 700; color: var(--mu); }
+.pill::before { content: '✓ '; color: var(--or); }
+
+/* ─── BUTTONS ─── */
+.btn {
+  display: block; width: 100%; padding: .95rem 1.5rem;
+  background: var(--or); color: #fff; border: none; border-radius: 7px;
+  font-family: 'Hanken Grotesk', sans-serif; font-size: .85rem;
+  font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
+  cursor: pointer; transition: background .18s; text-align: center;
+}
+.btn:hover { background: var(--orh); }
+.btn-ghost {
+  display: block; width: 100%; background: none; border: none; color: var(--mu);
+  font-family: 'Hanken Grotesk', sans-serif; font-size: .72rem; font-weight: 800;
+  letter-spacing: .07em; text-transform: uppercase; cursor: pointer; margin-top: .75rem;
+  text-align: center; text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* ─── RESULT: product header ─── */
+.res-cat {
+  font-size: .6rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase;
+  color: var(--or); border: 1px solid rgba(232,83,10,.28); background: rgba(232,83,10,.07);
+  border-radius: 4px; padding: .2rem .65rem; display: inline-block; margin-bottom: 1rem;
+}
+.res-title {
+  font-weight: 900; font-size: clamp(1.65rem, 5vw, 2.05rem);
+  line-height: 1.1; letter-spacing: -.025em; margin-bottom: .6rem;
+  font-style: italic; color: var(--or);
+}
+.res-desc { font-size: .92rem; font-weight: 500; line-height: 1.68; color: var(--dim); margin-bottom: 1.5rem; }
+
+/* ─── TIER CARDS ─── */
+.tiers { display: flex; gap: .55rem; margin-bottom: 0; flex-wrap: wrap; }
+.tier {
+  flex: 1; min-width: 110px; background: var(--s2);
+  border: 1.5px solid var(--bd); border-radius: 10px; padding: .9rem 1rem;
+  cursor: pointer; transition: border-color .2s, background .2s;
+  position: relative;
+}
+.tier:hover { border-color: rgba(232,83,10,.35); background: rgba(232,83,10,.05); }
+.tier.active { border-color: var(--or); background: rgba(232,83,10,.1); }
+.tier-pill {
+  font-size: .54rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  background: rgba(232,83,10,.2); color: var(--or);
+  border-radius: 3px; padding: .1rem .42rem; display: inline-block; margin-bottom: .28rem;
+}
+.tier-lbl {
+  font-size: .58rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase;
+  color: var(--mu); display: block; margin-bottom: .28rem;
+}
+.tier.active .tier-lbl { color: rgba(232,83,10,.85); }
+.tier-price {
+  font-weight: 900; font-size: 1.18rem; color: #fff;
+  display: block; line-height: 1.1; letter-spacing: -.02em;
+}
+.tier-days { font-size: .68rem; font-weight: 600; color: var(--mu); display: block; margin-top: .18rem; }
+.tier-hint {
+  font-size: .64rem; font-weight: 700; color: var(--mu); margin-top: .2rem;
+  letter-spacing: .02em; display: block;
+}
+.tier.active .tier-hint { color: rgba(255,255,255,.35); }
+
+/* ─── TIER DETAIL PANEL ─── */
+.tier-panel {
+  background: var(--s2); border: 1px solid var(--bd);
+  border-radius: 10px; padding: 1.2rem 1.1rem;
+  margin-top: .55rem;
+  animation: slideIn .2s ease;
+}
+@keyframes slideIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+
+.del-lbl {
+  font-size: .6rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase;
+  color: var(--mu); margin-bottom: .7rem; display: block;
+}
+.dels { display: flex; flex-direction: column; gap: .38rem; margin-bottom: 1.1rem; }
+.del {
+  display: flex; gap: .62rem; align-items: flex-start;
+  font-size: .84rem; font-weight: 600; color: rgba(255,255,255,.78); line-height: 1.45;
+}
+.del::before {
+  content: ''; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--or); flex-shrink: 0; margin-top: .47rem;
+}
+.del.dimmed { color: rgba(255,255,255,.28); }
+.del.dimmed::before { background: rgba(255,255,255,.18); }
+
+.note {
+  background: rgba(255,255,255,.025); border: 1px solid var(--bd);
+  border-radius: 7px; padding: .85rem 1rem;
+  display: flex; gap: .55rem;
+}
+.note-ico { font-size: .9rem; flex-shrink: 0; }
+.note-txt { font-size: .77rem; font-weight: 500; color: var(--dim); line-height: 1.6; }
+
+/* ─── COMPARE TABS ─── */
+.compare-strip { margin-top: 1.5rem; }
+.compare-label {
+  font-size: .6rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--mu); margin-bottom: .65rem; display: block;
+}
+.compare-tabs { display: flex; gap: .4rem; flex-wrap: wrap; }
+.ctab {
+  background: var(--s2); border: 1.5px solid var(--bd); border-radius: 7px;
+  padding: .5rem .8rem; cursor: pointer;
+  font-family: 'Hanken Grotesk', sans-serif; font-size: .72rem; font-weight: 700;
+  color: var(--mu); transition: all .18s; white-space: nowrap;
+  display: flex; align-items: center; gap: .38rem;
+}
+.ctab:hover { border-color: rgba(232,83,10,.35); color: var(--dim); }
+.ctab.active { border-color: var(--or); background: rgba(232,83,10,.1); color: #fff; }
+.ctab .rec-dot {
+  width: 5px; height: 5px; border-radius: 50%; background: var(--or);
+  flex-shrink: 0; display: none;
+}
+.ctab.rec .rec-dot { display: block; }
+
+/* ─── DIVIDER + CTA ─── */
+.div { border: none; border-top: 1px solid var(--bd); margin: 1.5rem 0; }
+.cta-cap { text-align: center; font-size: .78rem; font-weight: 700; color: var(--mu); margin-bottom: .75rem; }
+
+@media (max-width: 480px) {
+  .card { padding: 1.6rem 1.15rem; }
+  .tiers { gap: .4rem; }
+  .tier { min-width: 90px; }
+  .compare-tabs { gap: .3rem; }
+  .ctab { font-size: .68rem; padding: .44rem .65rem; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <button class="back-btn" id="backBtn">← Takaisin</button>
+  </div>
+  <div class="card" id="card"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// PRODUCTS
+// dels: each item can have a tier tag: [AI], [P+], [K]
+//   [AI]  = only AI-ratkaisu
+//   [P+]  = projekti and kumppanuus
+//   [K]   = only kumppanuus
+//   no tag = all tiers
+// ══════════════════════════════════════════════════════════
+const P = {
+  gtm: {
+    name:"Go-to-Market Suunnitelma", cat:"Strategia & Liiketoiminta",
+    desc:"Kohdemarkkinat, ihanneasiakasprofiili (ICP), kanavat ja 90 päivän toimenpidesuunnitelma. Nopein tapa saada markkinakelpoinen suunnitelma.",
+    tiers:[
+      {l:"AI-Ratkaisu", p:"990 €",          d:"2–3 arkipäivää", key:"ai"},
+      {l:"Projekti",    p:"2 900 €",         d:"5–7 arkipäivää", key:"p", rec:true},
+      {l:"Kumppanuus",  p:"8 000–12 000 €",  d:"4–8 viikkoa",    key:"k"}
+    ],
+    dels:[
+      {t:"Kohdemarkkinat ja ihanneasiakasprofiili (ICP)", tier:"all"},
+      {t:"Kanavavalinnat perusteluineen",                 tier:"all"},
+      {t:"90 päivän toimenpidesuunnitelma",               tier:"all"},
+      {t:"Myyntiargumentit valmiina",                     tier:"all"},
+      {t:"Syvä markkina-analyysi ja strategia",           tier:"pk"},
+      {t:"Workshopit ja priorisoitujen kasvupolkujen rakentaminen", tier:"pk"},
+      {t:"Pilottituki ensimmäisille askeleille",          tier:"k"},
+      {t:"Jatkuva sparraus koko prosessin ajan",          tier:"k"}
+    ],
+    notes:{
+      ai:"Materiaalit + 30 min haastattelu. Ei sisällä syvää kilpailija-analyysiä tai workshoppeja.",
+      p:"Kaksi yhteistä sessiota asiantuntijan kanssa. Asiakkaalla oltava selkeä kuva liiketoiminnasta.",
+      k:"Kokonaisvaltainen prosessi johdon kanssa. Sisältää markkinatutkimuksen ja jatkuvan sparrauksen."
+    }
+  },
+  sales: {
+    name:"Myyntistrategia", cat:"Strategia & Liiketoiminta",
+    desc:"Selkeä myyntiprosessi, asiakasprofiili ja myyntispiikki. Helpottaa uusasiakashankintaa ja nopeuttaa kauppojen syntymistä.",
+    tiers:[
+      {l:"AI-Ratkaisu", p:"790 €",         d:"2–3 arkipäivää", key:"ai"},
+      {l:"Projekti",    p:"2 900 €",        d:"5–7 arkipäivää", key:"p", rec:true},
+      {l:"Kumppanuus",  p:"5 000–8 000 €", d:"3–6 viikkoa",    key:"k"}
+    ],
+    dels:[
+      {t:"Ihanneasiakasprofiili (ICP)",            tier:"all"},
+      {t:"Myyntiprosessin kuvaus vaiheittain",     tier:"all"},
+      {t:"Myyntispiikki ja 3 avauskysymystä",      tier:"all"},
+      {t:"Vastalauseiden käsittely",               tier:"pk"},
+      {t:"Myyntitiimin kirjallinen ohjeistus",     tier:"pk"},
+      {t:"Myyntitiimin koulutus",                  tier:"k"},
+      {t:"Kokonaisvaltainen implementointituki",   tier:"k"}
+    ],
+    notes:{
+      ai:"Kevyt versio — ei sisällä myyntitiimin koulutusta tai implementointitukea.",
+      p:"Sopii erityisesti kun myyntitiimi on mukana prosessissa alusta alkaen.",
+      k:"Kattavampi rakentaminen ja implementointi. Asiantuntija sparraa myyntijohtoa koko prosessin."
+    }
+  },
+  market: {
+    name:"Markkinakatsaus", cat:"Strategia & Liiketoiminta",
+    desc:"Kilpailija-analyysi, markkina-arvio ja erottautumistekijät. Nopea tapa saada kuva kilpailukentästä.",
+    tiers:[
+      {l:"AI-Ratkaisu", p:"790 €",         d:"2–3 arkipäivää", key:"ai"},
+      {l:"Projekti",    p:"2 900 €",        d:"5–7 arkipäivää", key:"p", rec:true},
+      {l:"Kumppanuus",  p:"5 000–8 000 €", d:"4–6 viikkoa",    key:"k"}
+    ],
+    dels:[
+      {t:"Top 5–8 kilpailija-analyysi",           tier:"all"},
+      {t:"SWOT ja markkina-arvio",                 tier:"all"},
+      {t:"Erottautumistekijät",                    tier:"all"},
+      {t:"Top 10 kilpailijaa",                     tier:"pk"},
+      {t:"Markkina-asemointi ja erottautumisstrategia", tier:"pk"},
+      {t:"Toimenpidesuositukset 12 kk",            tier:"pk"},
+      {t:"Asiakashaastattelut (5–30 kpl)",         tier:"k"},
+      {t:"Jatkuva kilpailija-seuranta",            tier:"k"}
+    ],
+    notes:{
+      ai:"Perustuu julkisesti saatavaan tietoon. Ei sisällä primaaritutkimusta.",
+      p:"Sisältää asiantuntijan strategisen tulkinnan ja workshopin löydöksistä.",
+      k:"Primaaritutkimus, haastattelut ja laajempi markkinaseuranta sopimuksen mukaan."
+    }
+  },
+  bizplan: {
+    name:"Business Plan", cat:"Strategia & Liiketoiminta",
+    desc:"Kattava liiketoimintasuunnitelma sijoittajille ja kumppaneille. Tiiviistä versiosta institutionaaliseen tasoon.",
+    tiers:[
+      {l:"AI-Ratkaisu", p:"1 490 €",          d:"2–3 arkipäivää", key:"ai"},
+      {l:"Projekti",    p:"9 900 €",           d:"2–3 viikkoa",    key:"p", rec:true},
+      {l:"Kumppanuus",  p:"15 000–20 000 €",  d:"6–10 viikkoa",   key:"k"}
+    ],
+    dels:[
+      {t:"Strategia, markkina, tiimi ja roadmap",         tier:"all"},
+      {t:"3 vuoden talousmalli + skenaarioanalyysi",       tier:"pk"},
+      {t:"Sijoittajamateriaalit valmiina",                 tier:"pk"},
+      {t:"5 vuoden talousmalli",                           tier:"k"},
+      {t:"Due diligence -valmius",                         tier:"k"},
+      {t:"Pitchausvalmennus ja Q&A-valmistus",             tier:"k"}
+    ],
+    notes:{
+      ai:"Kevyempi versio ilman talousmallia (ei Excel-laskelmia).",
+      p:"40–60 sivua + 3 v. talousmalli. Sisältää strategian ja go-to-market-suunnitelman.",
+      k:"All-in-one: strategia, go-to-market, talousmalli, sijoittajadeck ja pitchausvalmennus."
+    }
+  },
+  growth: {
+    name:"Kasvustrategia & Kansainvälistyminen", cat:"Strategia & Liiketoiminta",
+    desc:"Kasvupolku nykyhetkestä visioon. OKR-rakenne, 12 kk roadmap ja go-to-market. Kansainvälistyminen yhdelle markkinalle.",
+    tiers:[
+      {l:"Projekti",   p:"3 900 €",          d:"7–10 arkipäivää", key:"p", rec:true},
+      {l:"Kumppanuus", p:"12 000–20 000 €",  d:"6–12 viikkoa",    key:"k"}
+    ],
+    dels:[
+      {t:"Kasvustrategia ja OKR-rakenne",               tier:"all"},
+      {t:"12 kuukauden roadmap",                         tier:"all"},
+      {t:"Go-to-market suunnitelma",                     tier:"all"},
+      {t:"Markkinavalinta-analyysi yhdelle markkinalle", tier:"k"},
+      {t:"Kansainvälistymissuunnitelma ja sisääntulostrategia", tier:"k"},
+      {t:"Partneri-mapping ja pilottituki",              tier:"k"}
+    ],
+    notes:{
+      p:"3h fasilitoitu sessio: visio, tavoitteet ja OKR. Sisältää go-to-market-suunnitelman.",
+      k:"Johdon työskentelysessiot + markkinatutkimus 1–2 uudessa maassa."
+    }
+  },
+  audit: {
+    name:"Kasvuauditointi 360°", cat:"Strategia & Liiketoiminta",
+    desc:"Kattava nykytila-analyysi myynistä, markkinoinnista, tuotteesta ja taloudesta. Johdon raportti ja priorisoitu toimenpidesuunnitelma.",
+    tiers:[
+      {l:"Kumppanuus", p:"8 000–12 000 €", d:"3–4 viikkoa", key:"k", rec:true}
+    ],
+    dels:[
+      {t:"360° auditointiraportti",                  tier:"all"},
+      {t:"Myynti, markkinointi, tuote ja talous",    tier:"all"},
+      {t:"Kriittiset kehityskohdat priorisoituna",   tier:"all"},
+      {t:"90 päivän toimenpidesuunnitelma",           tier:"all"},
+      {t:"Johdon esitys + workshop löydöksistä",     tier:"all"}
+    ],
+    notes:{ k:"Johdon ja tiimin haastattelut (myynti, markkinointi, tuote) sekä data-analyysi." }
+  },
+  advisor: {
+    name:"Strateginen Neuvonantaja", cat:"Strategia & Liiketoiminta",
+    desc:"Jatkuva johdon sparraus retainer-mallilla. Asiantuntija osana johtoryhmää — strategiapäivitykset, päätöksentuki ja ad-hoc tuki.",
+    tiers:[
+      {l:"Kuukausiveloitus", p:"3 000–6 000 €/kk", d:"Jatkuva yhteistyö", key:"k", rec:true}
+    ],
+    dels:[
+      {t:"2 × 2h sparraussessio kuukaudessa",           tier:"all"},
+      {t:"Ad-hoc tuki (sähköposti/chat/puhelin)",        tier:"all"},
+      {t:"Neljännesvuosikatsaus",                         tier:"all"},
+      {t:"Strategiapäivitykset ja päätöksenteon tuki",   tier:"all"}
+    ],
+    notes:{ k:"Minimi 3 kuukauden sitoumus. Sopimus tarkistetaan kvartaaleittain." }
+  },
+  deck: {
+    name:"Sijoittajadeck", cat:"Sijoittajat & Rahoitus",
+    desc:"Pitch-valmis esitys sijoittajan kohtaamiseen. Tarinankerronnasta viimeistellyihin dioihin.",
+    tiers:[
+      {l:"AI-Ratkaisu", p:"1 490 €",         d:"3–4 arkipäivää", key:"ai"},
+      {l:"Projekti",    p:"2 900 €",          d:"4–8 arkipäivää", key:"p", rec:true},
+      {l:"Kumppanuus",  p:"9 000–14 000 €",  d:"4–6 viikkoa",    key:"k"}
+    ],
+    dels:[
+      {t:"10–12 diaa pitch-valmiina",                    tier:"all"},
+      {t:"Sijoittajan kysymyspatteristo vastauksilla",   tier:"pk"},
+      {t:"Max 3 muutoskierrosta",                        tier:"pk"},
+      {t:"Sijoitusmuistio",                              tier:"k"},
+      {t:"Potentiaalisten sijoittajien listaus",         tier:"k"},
+      {t:"Pitchausvalmennus",                            tier:"k"},
+      {t:"Strategia ja go-to-market sisällytettynä",    tier:"k"}
+    ],
+    notes:{
+      ai:"Asiakkaalla oltava valmis strategia. Projektipaketissa yhdistettynä kasvustrategian kanssa yhteishintaan 6 500 €.",
+      p:"Rakennetaan yhdessä workshopeissa. Narratiivi, rakenne ja pitch-valmis esitys.",
+      k:"Täysi rahoitusprosessi alusta loppuun — strategiasta sijoittajatapaamisiin."
+    }
+  },
+  funding: {
+    name:"Rahoitushakemus", cat:"Sijoittajat & Rahoitus",
+    desc:"Business Finland, ELY-keskus tai muu kotimainen rahoittaja. Hakemustekstit valmiiksi.",
+    tiers:[
+      {l:"AI-Ratkaisu", p:"890 €",   d:"2–3 arkipäivää", key:"ai", rec:true},
+      {l:"Projekti",    p:"2 900 €", d:"3–4 arkipäivää", key:"p"}
+    ],
+    dels:[
+      {t:"Hankehakemustekstit valittuun rahoitusinstrumenttiin", tier:"all"},
+      {t:"Lyhyt hanke-esittelymateriaali rahoittajalle",         tier:"pk"},
+      {t:"Tuki rahoittajan kysymyksiin prosessin aikana",        tier:"pk"}
+    ],
+    notes:{
+      ai:"Ei sisällä talousliitteitä tai hankkeen taloussuunnittelua.",
+      p:"Olemme mukana vastaamassa rahoittajan kysymyksiin koko hakuprosessin ajan."
+    }
+  },
+  onepager: {
+    name:"Pitch One-Pager", cat:"Sijoittajat & Rahoitus",
+    desc:"Yksi sivu — kaikki oleellinen sijoittajan ensikontaktia varten. Herättää kiinnostuksen ennen pitch deckin esittelyä.",
+    tiers:[
+      {l:"AI-Ratkaisu", p:"790 €", d:"2–3 arkipäivää", key:"ai", rec:true}
+    ],
+    dels:[
+      {t:"Ongelma, ratkaisu, markkina, tiimi",  tier:"all"},
+      {t:"Traction ja rahoitustarve",            tier:"all"},
+      {t:"Lähettämisvalmis formaatti",           tier:"all"}
+    ],
+    notes:{ ai:"Sopii ensikontaktiin tai kylmään outreachiin. Ei sisällä varsinaista sijoittajadeckiä." }
+  },
+  financial: {
+    name:"Financial Pack", cat:"Sijoittajat & Rahoitus",
+    desc:"Talousennusteet ja perustelut sijoittajadeckiin. Rakennetaan yhdessä asiakkaan talousosaston tai tilitoimiston kanssa.",
+    tiers:[
+      {l:"Projekti",   p:"1 900 €", d:"4–6 arkipäivää", key:"p"},
+      {l:"Kumppanuus", p:"4 000 €", d:"2–3 viikkoa",    key:"k", rec:true}
+    ],
+    dels:[
+      {t:"3 v. talousennuste + oletukset sijoittajamateriaaliin", tier:"all"},
+      {t:"5 v. talousmalli ja skenaarioanalyysi",                  tier:"k"},
+      {t:"Kassavirta-analyysi ja herkkyysanalyysi",               tier:"k"},
+      {t:"Arvostusperusteet ja rahoitustarpeen perustelu",        tier:"k"}
+    ],
+    notes:{
+      p:"Perustuu asiakkaan omiin lukuihin. Tehdään yhteistyössä tilitoimiston kanssa.",
+      k:"Sisältää kassavirta-analyysin, herkkyysanalyysin ja arvostusperusteet."
+    }
+  },
+  brand: {
+    name:"Brändi-ilme & Markkinoinnin Transformaatio", cat:"Markkinointi & Sisällöt",
+    desc:"Visuaalinen identiteetti kirkastettuna tai kokonaan uusiksi. Logo-ohjeistus, väripaletti, typografia ja markkinointimateriaalit.",
+    tiers:[
+      {l:"AI-Ratkaisu", p:"790 €",  d:"2–3 arkipäivää",  key:"ai"},
+      {l:"Projekti",    p:"3 900 €",d:"7–15 arkipäivää", key:"p", rec:true},
+      {l:"Kumppanuus",  p:"7 900 €",d:"4–8 viikkoa",     key:"k"}
+    ],
+    dels:[
+      {t:"Logo-ohjeistus, väripaletti, typografia",      tier:"all"},
+      {t:"3 esimerkkisovellusta",                         tier:"all"},
+      {t:"Tone of voice -ohjeistus",                      tier:"pk"},
+      {t:"Mallitoteutukset (some, verkkosivut, sähköposti)", tier:"pk"},
+      {t:"Täysi brändiohjeisto",                          tier:"k"},
+      {t:"Markkinointistrategia",                         tier:"k"},
+      {t:"90 päivän sisältöohjelma",                      tier:"k"}
+    ],
+    notes:{
+      ai:"Suppea brändi-ohjeistus. Logo kolmessa väriversiossa.",
+      p:"Kaksi yhteistä sessiota. Sisältää markkinointiviestien ja sisältöpohjan rakentamisen.",
+      k:"Kokonaisvaltainen markkinoinnin transformaatio: brändi, viestintästrategia, kanavat ja sisältöohjelma."
+    }
+  },
+  some: {
+    name:"Some-strategia", cat:"Markkinointi & Sisällöt",
+    desc:"Kanavavalinnat, sisältöpilarit ja kasvutaktiikka. Nopeasta rungosta täyteen 90 päivän sisältökalenteriin.",
+    tiers:[
+      {l:"AI-Ratkaisu", p:"790 €",          d:"2–3 arkipäivää", key:"ai"},
+      {l:"Projekti",    p:"3 500 €",         d:"5–8 arkipäivää", key:"p", rec:true},
+      {l:"Kumppanuus",  p:"7 900–10 000 €", d:"4–6 viikkoa",    key:"k"}
+    ],
+    dels:[
+      {t:"Kanavavalinnat ja tavoitteet",             tier:"all"},
+      {t:"3–5 sisältöpillaria + tone of voice",      tier:"all"},
+      {t:"30 päivän sisältörunko",                   tier:"all"},
+      {t:"90 päivän sisältökalenteri + julkaisurungot", tier:"pk"},
+      {t:"Kilpailijoiden some-analyysi",              tier:"pk"},
+      {t:"6 kk sisältöohjelma",                      tier:"k"},
+      {t:"Tiimin koulutus ja julkaisuprosessi",       tier:"k"}
+    ],
+    notes:{
+      ai:"Ei sisällä sisältöjen toteutusta tai julkaisua.",
+      p:"Sisältää kohderyhmäanalyysin ja kilpailijoiden some-analyysin.",
+      k:"Pitkäjänteinen jalkauttaminen tiimille — kanavavalinnoista ensimmäisiin julkaisuihin."
+    }
+  },
+  seo: {
+    name:"SEO & AI-Löydettävyys (GEO/AEO)", cat:"Markkinointi & Sisällöt",
+    desc:"Löydettävyys hakukoneissa ja tekoälyhaussa. Avainsana-analyysi, tekninen SEO ja AEO-sisältösuositukset.",
+    tiers:[
+      {l:"AI-Ratkaisu", p:"890 €",  d:"2–3 arkipäivää",  key:"ai"},
+      {l:"Projekti",    p:"2 500 €",d:"7–10 arkipäivää", key:"p", rec:true},
+      {l:"Kumppanuus",  p:"7 900 €",d:"6–10 viikkoa",    key:"k"}
+    ],
+    dels:[
+      {t:"Avainsana-analyysi ja top 10 kehitysehdotusta", tier:"all"},
+      {t:"AEO-sisältösuositukset (tekoälyhaku)",          tier:"all"},
+      {t:"SEO-strategia ja avainsanakartta",               tier:"pk"},
+      {t:"10 valmista artikkelia",                         tier:"pk"},
+      {t:"6 kk sisältökalenteri priorisointeineen",        tier:"k"},
+      {t:"20 valmista artikkelia",                         tier:"k"},
+      {t:"Tekninen SEO-toteutussuunnitelma",               tier:"k"}
+    ],
+    notes:{
+      ai:"Ei sisällä sisältöjen kirjoittamista tai teknistä toteutusta.",
+      p:"Monipuolinen näkemys digitaalisen löydettävyyden kehittämiseen.",
+      k:"Täysi SEO- ja AEO-strategia + jatkuva AI-löydettävyyden seuranta."
+    }
+  },
+  website: {
+    name:"Nettisivupaketti", cat:"Markkinointi & Sisällöt",
+    desc:"Selkeät ja myyvät verkkosivut nopeasti. Squarespace-alustalla — helppo jatkokehittää itse.",
+    tiers:[
+      {l:"AI-Ratkaisu", p:"alkaen 500 €", d:"3–5 arkipäivää",  key:"ai", rec:true},
+      {l:"Projekti",    p:"2 900 €",       d:"10–15 arkipäivää",key:"p"}
+    ],
+    dels:[
+      {t:"Sivurakenne, otsikoinnit ja tekstit (etusivu + 3 alisivua)", tier:"all"},
+      {t:"Kuvapankki hyödynnetty",                            tier:"all"},
+      {t:"Kaikki tekstit + visuaalinen ohjeistus",            tier:"pk"},
+      {t:"SEO-perusta toteutettuna",                          tier:"pk"},
+      {t:"Avaimet käteen -palvelu",                           tier:"pk"}
+    ],
+    notes:{
+      ai:"Kevyt toteutus Squarespaceilla — helppo jatkokehittää itse.",
+      p:"Kattavampi projekti. Voi sisältää myös verkkokaupan."
+    }
+  }
+};
+
+const CAT_PRODUCTS = {
+  "Strategia & Liiketoiminta": ["gtm","sales","market","bizplan","growth","audit","advisor"],
+  "Sijoittajat & Rahoitus":    ["deck","funding","onepager","financial"],
+  "Markkinointi & Sisällöt":   ["brand","some","seo","website"]
+};
+const SHORT = {
+  gtm:"GTM Suunnitelma", sales:"Myyntistrategia", market:"Markkinakatsaus",
+  bizplan:"Business Plan", growth:"Kasvustrategia", audit:"Auditointi 360°", advisor:"Neuvonantaja",
+  deck:"Sijoittajadeck", funding:"Rahoitushakemus", onepager:"One-Pager", financial:"Financial Pack",
+  brand:"Brändi-ilme", some:"Some-strategia", seo:"SEO & AI-löydettävyys", website:"Nettisivupaketti"
+};
+
+// ══════════════════════════════════════════════════════════
+// FLOWS
+// ══════════════════════════════════════════════════════════
+const FLOWS = {
+  strategy:{label:"Strategia & Liiketoiminta",qs:[
+    {q:"Mitä strategiapuolella tarvitsette eniten?",sub:"Valitse lähin tarve",type:"product",opts:[
+      {lbl:"Selkeä suunnitelma markkinoille menoon",desc:"Kohdemarkkinat, kanavat, 90 pv toimenpidesuunnitelma",product:"gtm"},
+      {lbl:"Myyntiprosessi ei toimi kuten pitäisi",desc:"Asiakasprofiili, myyntispiikki ja prosessikuvaus",product:"sales"},
+      {lbl:"Haluamme ymmärtää kilpailutilannetta",desc:"Kilpailija-analyysi, markkina-arvio, asemointi",product:"market"},
+      {lbl:"Tarvitsemme liiketoimintasuunnitelman",desc:"Sijoittajille tai kumppaneille",product:"bizplan"},
+      {lbl:"Haemme kasvua tai kansainvälistymistä",desc:"OKR-rakenne, roadmap, uusille markkinoille",product:"growth"},
+      {lbl:"Haluamme pitkäjänteisen sparrauskumppanin",desc:"Retainer — asiantuntija osana johtoryhmää",product:"advisor"}
+    ]},
+    {q:"Missä vaiheessa yrityksenne on?",sub:"Auttaa mitoittamaan lähestymisen",opts:[
+      {lbl:"Startup tai alle 2 v. toiminut",desc:"Etsimme product-market fitiä tai ensimmäisiä asiakkaita",tier:0},
+      {lbl:"Kasvuvaihe — skaalataan toimivaa",desc:"Myyntiä on, haluamme kasvaa nopeammin",tier:1},
+      {lbl:"Vakiintunut yritys",desc:"Toiminta pyörii, haluamme seuraavan askeleen",tier:1}
+    ]},
+    {q:"Onko teillä olemassa kirjallinen strategia?",sub:"Rehellinen lähtötilan arvio",opts:[
+      {lbl:"Ei — aloitamme alusta",desc:"Ei kirjallista strategiaa tai se on vanhentunut",tier:0},
+      {lbl:"On jotain, ei ohjaa tekemistä",desc:"Strategia on, mutta ei aktiivisessa käytössä",tier:0},
+      {lbl:"Kyllä — haluamme syventää",desc:"Pohja on, rakennetaan seuraava taso",tier:1}
+    ]},
+    {q:"Kuka osallistuu prosessiin teidän puolelta?",sub:"Auttaa mitoittamaan yhteistyön",opts:[
+      {lbl:"Pääasiassa yksi henkilö tai yrittäjä",desc:"Nopea ja kevyt prosessi sopii",tier:0},
+      {lbl:"Pieni tiimi tai johtoryhmä",desc:"2–4 henkilöä, workshoppeja ja kommentointia",tier:1},
+      {lbl:"Laajempi organisaatio",desc:"Useita sidosryhmiä tai johtotasoja",tier:2}
+    ]},
+    {q:"Mikä on budjettinne tälle hankkeelle?",sub:"Ei sido — auttaa sopivan tason ehdottamisessa",opts:[
+      {lbl:"Alle 2 000 €",desc:"Selkeästi rajattu kokonaisuus nopeasti",tier:-1},
+      {lbl:"2 000 – 6 000 €",desc:"Laajempi yhteinen prosessi asiantuntijan kanssa",tier:1},
+      {lbl:"6 000 € tai enemmän",desc:"Kattava projekti tai pitkäjänteinen kumppanuus",tier:2}
+    ]}
+  ]},
+  marketing:{label:"Markkinointi & Sisällöt",qs:[
+    {q:"Mikä on konkreettisin tarpeenne tällä hetkellä?",sub:"Valitse lähin tarve",type:"product",opts:[
+      {lbl:"Brändi-ilme uusiksi tai selkeämmäksi",desc:"Logo, värit, typografia ja materiaalit",product:"brand"},
+      {lbl:"Kasvu somessa — strategia ja sisällöt",desc:"Kanavavalinnat, sisältöpilarit, kalenteri",product:"some"},
+      {lbl:"Löydettävyys Googlessa ja tekoälyssä",desc:"SEO, avainsanat ja AEO-optimointi",product:"seo"},
+      {lbl:"Uudet verkkosivut nopeasti",desc:"Rakenne, tekstit ja toteutus Squarespaceilla",product:"website"}
+    ]},
+    {q:"Mikä kuvaa parhaiten nykytilannettanne?",sub:"Rehellinen arvio auttaa parhaiten",opts:[
+      {lbl:"Aloitamme lähes alusta",desc:"Ei juurikaan olemassa olevaa materiaalia",tier:0},
+      {lbl:"Meillä on jotain, mutta se on vanhentunut",desc:"Vanha ilme tai sisältö ei vastaa tavoitteita",tier:0},
+      {lbl:"Perusasiat kunnossa, haemme seuraavaa",desc:"Kasvattaa vaikuttavuutta systemaattisesti",tier:1}
+    ]},
+    {q:"Keitä haluatte tavoittaa?",sub:"Auttaa kohdistamaan oikein",opts:[
+      {lbl:"Kuluttajat (B2C)",desc:"Yksityisasiakkaat tai suoraan loppukäyttäjille",tier:0},
+      {lbl:"Yritykset (B2B)",desc:"Päätöksentekijät ja ostajat yrityksissä",tier:1},
+      {lbl:"Molemmat tai laaja yleisö",desc:"Useampi kohderyhmä samanaikaisesti",tier:1}
+    ]},
+    {q:"Kuinka aktiivisesti haluatte olla mukana?",sub:"Ei oikeaa tai väärää vastausta",opts:[
+      {lbl:"Minimaalisesti — materiaali sisään, tulos ulos",desc:"Teillä on kiire, haluatte nopeasti valmista",tier:-1},
+      {lbl:"Workshoppeja ja yhteistä rakentamista",desc:"Haluatte olla mukana tekemässä ratkaisuja",tier:1},
+      {lbl:"Pitkäjänteinen kumppanuus kuukausittain",desc:"Jatkuva kehitys asiantuntijan kanssa",tier:2}
+    ]},
+    {q:"Mikä on budjettinne tälle hankkeelle?",sub:"Ei sido — auttaa sopivan tason ehdottamisessa",opts:[
+      {lbl:"Alle 1 500 €",desc:"Nopea ja tarkasti rajattu kokonaisuus",tier:-1},
+      {lbl:"1 500 – 5 000 €",desc:"Laajempi yhteinen prosessi",tier:1},
+      {lbl:"5 000 € tai enemmän",desc:"Kattava projekti tai pitkäjänteinen kumppanuus",tier:2}
+    ]}
+  ]},
+  funding:{label:"Sijoittajat & Rahoitus",qs:[
+    {q:"Mitä rahoituspuolella tarvitsette?",sub:"Valitse tärkein",type:"product",opts:[
+      {lbl:"Pitch deck sijoittajatapaamiseen",desc:"10–12 diaa valmiina",product:"deck"},
+      {lbl:"Rahoitushakemus (BF, ELY tms.)",desc:"Hakemustekstit oikeaan instrumenttiin",product:"funding"},
+      {lbl:"Lyhyt one-pager ensikontaktia varten",desc:"Yksi sivu — ongelma, ratkaisu, markkina, tiimi",product:"onepager"},
+      {lbl:"Talousluvut sijoittajamateriaaliin",desc:"3–5 vuoden talousmalli, kassavirta, skenaariot",product:"financial"}
+    ]},
+    {q:"Oletteko hakeneet rahoitusta aiemmin?",sub:"Kertoo paljon lähtötilanteesta",opts:[
+      {lbl:"Ei — tämä olisi ensimmäinen kerta",desc:"Kaikki uutta, tarvitaan ohjausta prosessiin",tier:0},
+      {lbl:"Kyllä pienimuotoisesti",desc:"Tuttua, mutta ei rutiinia",tier:0},
+      {lbl:"Kyllä useamman kerran",desc:"Prosessi tuttu, haluamme laadukkaamman materiaalin",tier:1}
+    ]},
+    {q:"Kuinka valmis on yrityksenne tarina ja strategia?",sub:"Vaikuttaa siihen mitä tarvitaan ensin",opts:[
+      {lbl:"Ei valmis — tarvitaan ensin strategia",desc:"Ei selkeää go-to-market tai business casea",tier:0},
+      {lbl:"Osittain valmis — perusasiat selvillä",desc:"Suunta selvä, materiaali ei sijoittajavalmista",tier:1},
+      {lbl:"Valmis — haluamme paketoida hyvin",desc:"Tarina selkeä, tarvitaan laadukas toteutus",tier:1}
+    ]},
+    {q:"Millä aikataululla tarvitsette materiaalit?",sub:"Vaikuttaa projektin kiireellisyyteen",opts:[
+      {lbl:"Mahdollisimman pian — viikkojen sisällä",desc:"Tapaamisia jo sovittu tai kohta tulossa",tier:0},
+      {lbl:"1–2 kuukauden sisällä",desc:"On aikaa tehdä kunnolla",tier:1},
+      {lbl:"Ei kiire — tehdään oikein",desc:"Laatu tärkeämpi kuin nopeus",tier:2}
+    ]},
+    {q:"Mikä on budjettinne tälle hankkeelle?",sub:"Ei sido — auttaa sopivan tason ehdottamisessa",opts:[
+      {lbl:"Alle 1 500 €",desc:"Nopea ja selkeästi rajattu kokonaisuus",tier:-1},
+      {lbl:"1 500 – 5 000 €",desc:"Laajempi yhteinen rakentaminen",tier:1},
+      {lbl:"5 000 € tai enemmän",desc:"Kattava prosessi tai useampi kokonaisuus",tier:2}
+    ]}
+  ]},
+  unclear:{label:"Nykytilan kartoitus",qs:[
+    {q:"Mikä on yrityksenne suurin haaste juuri nyt?",sub:"Valitse rehellisimmin kuvaava",type:"product",opts:[
+      {lbl:"Emme kasva toivotulla tavalla",desc:"Asiakkaita ei tule tarpeeksi tai kaupat eivät synny",product:"audit"},
+      {lbl:"Johdolla ei ole yhteistä selkeää suuntaa",desc:"Strategia epäselkeä tai tekeminen hajanaista",product:"advisor"},
+      {lbl:"Valmistaudumme isoon muutokseen",desc:"Rahoituskierros, kansainvälistyminen tai yrityskauppa",product:"bizplan"},
+      {lbl:"Markkinointimme ei tuota tuloksia",desc:"Panostukset menevät, mutta näkyvyys tai liidit puuttuvat",product:"market"}
+    ]},
+    {q:"Kuinka kauan yritys on toiminut?",sub:"Suuntaa-antava tieto",opts:[
+      {lbl:"Alle 2 vuotta",desc:"Vasta käynnistynyt tai startup-vaihe",tier:0},
+      {lbl:"2–5 vuotta",desc:"Kasvuvaihe, toiminta vakiintumassa",tier:1},
+      {lbl:"Yli 5 vuotta",desc:"Vakiintunut liiketoiminta",tier:1}
+    ]},
+    {q:"Onko teillä kirjallinen strategia?",sub:"Rehellinen lähtötilan arvio",opts:[
+      {lbl:"Ei — toimimme tilanteen mukaan",desc:"Ei kirjallista suunnitelmaa",tier:0},
+      {lbl:"On jotain, ei ohjaa tekemistä",desc:"Paperi on, ei aktiivisessa käytössä",tier:0},
+      {lbl:"Kyllä ja se on ajan tasalla",desc:"Suunnitelma ohjaa päivittäistä tekemistä",tier:1}
+    ]},
+    {q:"Kuinka aktiivisesti haluatte asiantuntijan olevan mukana?",sub:"Molemmat toimivat",opts:[
+      {lbl:"Nopea analyysi ja suositukset",desc:"Oikea suunta, toteutus meillä",tier:0},
+      {lbl:"Yhteinen prosessi — rakennetaan yhdessä",desc:"Asiantuntija aktiivisesti mukana",tier:1},
+      {lbl:"Pitkäjänteinen kumppanuus",desc:"Jatkuva kehitys ja tuki kuukausittain",tier:2}
+    ]},
+    {q:"Mikä on budjettinne tälle hankkeelle?",sub:"Ei sido — auttaa ohjaamaan oikeaan palveluun",opts:[
+      {lbl:"Alle 2 000 €",desc:"Selkeästi rajattu kokonaisuus",tier:-1},
+      {lbl:"2 000 – 8 000 €",desc:"Laajempi projekti asiantuntijan kanssa",tier:1},
+      {lbl:"8 000 € tai enemmän",desc:"Kattava projekti tai jatkuva kumppanuus",tier:2}
+    ]}
+  ]}
+};
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+let phase      = "intro";
+let pathKey    = null;
+let qIdx       = 0;
+let answers    = [];
+let productKey = null;
+let activeTab  = null;   // product shown in result
+let activeTier = null;   // tier key shown in result ("ai"|"p"|"k")
+
+// ══════════════════════════════════════════════════════════
+// TIER SCORE
+// ══════════════════════════════════════════════════════════
+function getTierScore() {
+  if (!pathKey) return 0;
+  const flow = FLOWS[pathKey]; let score = 0;
+  answers.forEach((aIdx, qI) => {
+    const q = flow.qs[qI]; if (q.type === "product") return;
+    const opt = q.opts[aIdx]; if (opt && opt.tier !== undefined) score += opt.tier;
+  });
+  return score;
+}
+
+function calcRecTierKey(pk) {
+  const prod = P[pk];
+  const score = getTierScore();
+  const maxIdx = prod.tiers.length - 1;
+  let idx = score <= 0 ? 0 : score <= 2 ? 1 : 2;
+  idx = Math.min(idx, maxIdx);
+  // prefer rec:true if available
+  const recIdx = prod.tiers.findIndex(t => t.rec);
+  if (recIdx >= 0) return prod.tiers[recIdx].key;
+  return prod.tiers[idx].key;
+}
+
+// ══════════════════════════════════════════════════════════
+// DELIVERABLES filtered by tier key
+// ══════════════════════════════════════════════════════════
+function tiersForDel(delTier, tierKey) {
+  // Returns true if this deliverable is included in tierKey
+  if (delTier === "all") return true;
+  if (delTier === "pk")  return tierKey === "p" || tierKey === "k";
+  if (delTier === "k")   return tierKey === "k";
+  if (delTier === "ai")  return tierKey === "ai";
+  return true;
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════════════
+function render() {
+  const card = document.getElementById("card");
+  document.getElementById("backBtn").classList.toggle("show", phase !== "intro");
+  card.classList.add("fade");
+  setTimeout(() => {
+    if      (phase === "intro")  renderIntro(card);
+    else if (phase === "path")   renderPath(card);
+    else if (phase === "q")      renderQ(card);
+    else if (phase === "result") renderResult(card);
+    card.classList.remove("fade");
+  }, 180);
+}
+
+function renderIntro(el) {
+  el.innerHTML = `
+    <span class="eye">AI-Powered Kasvupalvelut</span>
+    <h1 class="hero-title">Löydä sopiva palvelu<br><em>kahdessa minuutissa.</em></h1>
+    <p class="hero-body">Vastaa muutamaan kysymykseen — saat välittömästi suosituksen oikeaan tuotteeseen ja hintaluokkaan sekä mahdollisuuden vertailla vaihtoehtoja.</p>
+    <div class="pills">
+      <span class="pill">Ilmainen</span>
+      <span class="pill">Noin 2 minuuttia</span>
+      <span class="pill">Vertaile vaihtoehtoja</span>
+    </div>
+    <button class="btn" onclick="startPath()">Aloita kartoitus →</button>`;
+}
+
+function renderPath(el) {
+  const opts = [
+    {k:"strategy",  lbl:"Strategiamme tai liiketoimintamme kaipaa selkeyttä",   desc:"Suunta, myynti, kasvu tai liiketoimintasuunnitelma"},
+    {k:"marketing", lbl:"Haemme kasvua — tarvitsemme asiakkaita ja näkyvyyttä", desc:"Markkinointi, brändi, some tai verkkosivut"},
+    {k:"funding",   lbl:"Etsimme rahoitusta tai valmistaudumme sijoittajiin",    desc:"Pitch deck, hakemus tai rahoitusmateriaali"},
+    {k:"unclear",   lbl:"Emme ole varmoja — tarvitsemme ensin kokonaiskuvan",   desc:"Kartoitetaan nykytila ennen päätöksiä"}
+  ];
+  el.innerHTML = `
+    <h2 class="q-title">Mikä kuvaa parhaiten tilannettanne juuri nyt?</h2>
+    <p class="q-sub">Valitse lähin vaihtoehto</p>
+    <div class="opts">
+      ${opts.map((o,i)=>`
+        <button class="opt" onclick="pickPath('${o.k}',this)">
+          <span class="opt-radio"></span>
+          <span class="opt-body">
+            <span class="opt-lbl">${o.lbl}</span>
+            <span class="opt-desc">${o.desc}</span>
+          </span>
+        </button>`).join("")}
+    </div>`;
+}
+
+function renderQ(el) {
+  const flow = FLOWS[pathKey];
+  const total = flow.qs.length;
+  const q = flow.qs[qIdx];
+  const prevAns = answers[qIdx];
+
+  const dots = Array.from({length:total},(_,i)=>`<div class="prog-step ${i<qIdx?'done':i===qIdx?'active':''}"></div>`).join("");
+
+  el.innerHTML = `
+    <div class="prog-row">
+      <div class="prog-steps">${dots}</div>
+      <span class="prog-lbl">${qIdx+1} / ${total}</span>
+    </div>
+    <span class="path-badge">${flow.label}</span>
+    <h2 class="q-title">${q.q}</h2>
+    <p class="q-sub">${q.sub}</p>
+    <div class="opts">
+      ${q.opts.map((o,i)=>`
+        <button class="opt${prevAns===i?' sel':''}" onclick="answerQ(${i},this)">
+          <span class="opt-radio"></span>
+          <span class="opt-body">
+            <span class="opt-lbl">${o.lbl}</span>
+            ${o.desc?`<span class="opt-desc">${o.desc}</span>`:""}
+          </span>
+        </button>`).join("")}
+    </div>`;
+}
+
+function renderResult(el) {
+  const pk   = activeTab;
+  const prod = P[pk];
+  const recKey = calcRecTierKey(productKey); // always based on quiz product
+  const curTierKey = activeTier;
+
+  // ── Tier cards
+  const tiersHtml = prod.tiers.map(t => {
+    const isActive = t.key === curTierKey;
+    const isRec    = pk === productKey && t.key === recKey;
+    return `<div class="tier${isActive?' active':''}" onclick="selectTier('${t.key}')">
+      ${isRec?`<span class="tier-pill">Suositus</span>`:""}
+      <span class="tier-lbl">${t.l}</span>
+      <span class="tier-price">${t.p}</span>
+      <span class="tier-days">${t.d}</span>
+      ${!isActive?`<span class="tier-hint">Klikkaa &rarr;</span>`:""}
+    </div>`;
+  }).join("");
+
+  // ── Deliverables filtered by active tier
+  const delsHtml = prod.dels.map(d => {
+    const included = tiersForDel(d.tier, curTierKey);
+    return `<div class="del${included?'':' dimmed'}">${d.t}</div>`;
+  }).join("");
+
+  const noteText = prod.notes[curTierKey] || prod.notes[prod.tiers[0].key] || "";
+
+  // ── Compare tabs
+  const peers = CAT_PRODUCTS[prod.cat];
+  const tabsHtml = peers.map(k=>`
+    <button class="ctab${k===pk?' active':''}${k===productKey?' rec':''}" onclick="switchTab('${k}')">
+      <span class="rec-dot"></span>${SHORT[k]}
+    </button>`).join("");
+
+  el.innerHTML = `
+    <div class="res-cat">${prod.cat}</div>
+    <h2 class="res-title">${prod.name}</h2>
+    <p class="res-desc">${prod.desc}</p>
+
+    <div class="tiers">${tiersHtml}</div>
+
+    <div class="tier-panel">
+      <span class="del-lbl">Mitä sisältyy — ${prod.tiers.find(t=>t.key===curTierKey)?.l || ""}</span>
+      <div class="dels">${delsHtml}</div>
+      <div class="note">
+        <span class="note-ico">💡</span>
+        <span class="note-txt">${noteText}</span>
+      </div>
+    </div>
+
+    <div class="compare-strip">
+      <span class="compare-label">Vertaile muita palveluja samasta kategoriasta</span>
+      <div class="compare-tabs">${tabsHtml}</div>
+    </div>
+
+    <div class="div"></div>
+    <p class="cta-cap">Haluatko käydä tämän läpi asiantuntijan kanssa?</p>
+    <button class="btn" onclick="openCTA()">Varaa ilmainen kartoituspuhelu →</button>
+    <button class="btn-ghost" onclick="reset()">Tee uusi kartoitus</button>`;
+}
+
+// ══════════════════════════════════════════════════════════
+// SOFT RESULT REFRESH (no fade)
+// ══════════════════════════════════════════════════════════
+function softRefresh() {
+  const card = document.getElementById("card");
+  card.classList.add("fade");
+  setTimeout(()=>{ renderResult(card); card.classList.remove("fade"); }, 130);
+}
+
+// ══════════════════════════════════════════════════════════
+// ACTIONS
+// ══════════════════════════════════════════════════════════
+function startPath() { phase = "path"; render(); }
+
+function pickPath(key, btn) {
+  document.querySelectorAll(".opt").forEach(e=>e.classList.remove("sel","flash"));
+  btn.classList.add("flash");
+  pathKey = key;
+  setTimeout(()=>{ qIdx=0; answers=[]; productKey=null; phase="q"; render(); }, 360);
+}
+
+function answerQ(i, btn) {
+  document.querySelectorAll(".opt").forEach(e=>e.classList.remove("sel","flash"));
+  btn.classList.add("flash");
+  answers[qIdx] = i;
+  const flow = FLOWS[pathKey];
+  const q = flow.qs[qIdx];
+  if (q.type === "product") productKey = q.opts[i].product;
+  setTimeout(()=>{
+    if (qIdx+1 < flow.qs.length) { qIdx++; phase="q"; render(); }
+    else {
+      activeTab  = productKey;
+      activeTier = calcRecTierKey(productKey);
+      phase="result"; render();
+    }
+  }, 360);
+}
+
+function selectTier(key) {
+  if (activeTier === key) return;
+  activeTier = key;
+  softRefresh();
+}
+
+function switchTab(pk) {
+  if (activeTab === pk) return;
+  activeTab  = pk;
+  // Pick the rec tier of the new product (or first tier)
+  const recIdx = P[pk].tiers.findIndex(t=>t.rec);
+  activeTier = recIdx >= 0 ? P[pk].tiers[recIdx].key : P[pk].tiers[0].key;
+  softRefresh();
+}
+
+function openCTA() { window.open("https://www.millergrowth.fi/otayhteytta","_blank"); }
+
+function reset() {
+  phase="intro"; pathKey=null; qIdx=0;
+  answers=[]; productKey=null; activeTab=null; activeTier=null;
+  render();
+}
+
+// ══════════════════════════════════════════════════════════
+// BACK
+// ══════════════════════════════════════════════════════════
+document.getElementById("backBtn").addEventListener("click",()=>{
+  if (phase==="result") { qIdx=FLOWS[pathKey].qs.length-1; phase="q"; render(); return; }
+  if (phase==="q" && qIdx>0) { qIdx--; phase="q"; render(); return; }
+  if (phase==="q") { phase="path"; render(); return; }
+  if (phase==="path") { phase="intro"; render(); return; }
+  reset();
+});
+
+render();
+</script>
+</body>
+</html>
